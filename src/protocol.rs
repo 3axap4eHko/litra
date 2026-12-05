@@ -1,5 +1,6 @@
 pub const VENDOR_ID: u16 = 0x046d;
 pub const PRODUCT_ID: u16 = 0xc900;
+pub const USAGE_PAGE: u16 = 0xff43;
 
 pub const MIN_BRIGHTNESS: u16 = 0x14;
 pub const MAX_BRIGHTNESS: u16 = 0xfa;
