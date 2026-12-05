@@ -1,7 +1,7 @@
 use hidapi::{HidApi, HidDevice};
 use log::info;
 
-use crate::protocol::{Command, PRODUCT_ID, Response, VENDOR_ID};
+use crate::protocol::{Command, PRODUCT_ID, Response, USAGE_PAGE, VENDOR_ID};
 
 #[derive(Debug)]
 pub enum Error {
@@ -39,9 +39,19 @@ impl LitraDevice {
             "Looking for device VID={:04x} PID={:04x}",
             VENDOR_ID, PRODUCT_ID
         );
-        let device = api
-            .open(VENDOR_ID, PRODUCT_ID)
-            .map_err(|_| Error::DeviceNotFound)?;
+        // The light exposes several HID collections; only the vendor-defined one
+        // accepts commands. Windows lists each as its own device, so opening by
+        // VID/PID alone can pick the consumer-control collection and fail on write.
+        let device = match api.device_list().find(|d| {
+            d.vendor_id() == VENDOR_ID
+                && d.product_id() == PRODUCT_ID
+                && d.usage_page() == USAGE_PAGE
+        }) {
+            Some(info) => api.open_path(info.path()),
+            // Backends that do not report usage pages: keep the old behaviour.
+            None => api.open(VENDOR_ID, PRODUCT_ID),
+        }
+        .map_err(|_| Error::DeviceNotFound)?;
 
         info!("Device opened successfully");
         device.set_blocking_mode(false)?;
